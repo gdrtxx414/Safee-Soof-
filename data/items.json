@@ -1,0 +1,88 @@
+{
+ "HELP": {
+   "what_is_this": "This file controls every product on the Safee Soof website.",
+   "how_to_feature_items": "Set featured to true to show the product in Featured Picks.",
+   "field_explanations": {
+     "id": "Unique product number.",
+     "name": "Product name.",
+     "price": "Price in Omani Rial.",
+     "image": "Product image path.",
+     "category": "Product category.",
+     "featured": "Show or hide in Featured Picks."
+   }
+ },
+ "items": [
+   {
+     "id": 1,
+     "name": "Wool Clothing 1",
+     "price": 8,
+     "image": "clothing/IMG_5047.JPG.jpeg",
+     "category": "clothing",
+     "featured": true
+   },
+   {
+     "id": 2,
+     "name": "Wool Clothing 2",
+     "price": 10,
+     "image": "clothing/IMG_5450.JPG.jpeg",
+     "category": "clothing",
+     "featured": false
+   },
+   {
+     "id": 3,
+     "name": "Wool Clothing 3",
+     "price": 7,
+     "image": "clothing/IMG_5451.JPG.jpeg",
+     "category": "clothing",
+     "featured": false
+   },
+   {
+     "id": 4,
+     "name": "Wool Clothing 4",
+     "price": 12,
+     "image": "clothing/IMG_6170.jpg",
+     "category": "clothing",
+     "featured": true
+   },
+   {
+     "id": 5,
+     "name": "Wool Buttons",
+     "price": 5,
+     "image": "clothing/buttons.jpeg",
+     "category": "clothing",
+     "featured": false
+   },
+   {
+ "id": 6,
+ "name": "Wool Scarf",
+ "price": 6,
+ "image": "clothing/scarf.jpeg",
+ "category": "clothing",
+ "featured": true
+},
+   {
+     "id": 7,
+     "name": "Star Blanket",
+     "price": 18,
+     "image": "blankets/Star.jpeg",
+     "category": "blankets",
+     "featured": true
+   },
+   {
+ "id": 8,
+ "name": "Mario Doll",
+ "price": 4,
+ "image": "dools/mario.jpeg",
+ "category": "dolls",
+ "featured": true
+},
+   {
+ "id": 9,
+ "name": "Yoshi Doll",
+ "price": 4,
+ "image": "dools/yoshi.jpeg",
+ "category": "dolls",
+ "featured": false
+}
+ ]
+}

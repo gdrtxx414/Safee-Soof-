@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="asset-base" content=".."><title>Staff Dashboard – Safee Soof</title><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/staff.css"></head>
+<body><header><div class="header-inner"><div class="logo"><a href="../index.html"><strong>Safee Soof</strong></a></div><button id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="site-nav">☰ Menu</button><nav id="site-nav"><a href="../index.html">Home</a><a href="cart.html">Cart (<span id="cart-count">0</span>)</a></nav></div></header>
+<main class="staff-page"><h1>Staff Dashboard</h1><p id="staff-status" role="status">Checking staff access…</p>
+<div id="staff-content" hidden>
+<div class="staff-tabs" role="group" aria-label="Dashboard sections"><button type="button" class="btn" data-tab="products" aria-pressed="true">Products</button><button type="button" class="btn btn-secondary" data-tab="orders" aria-pressed="false">Orders</button><button type="button" class="btn btn-secondary" data-tab="feedback" aria-pressed="false">Feedback</button></div>
+<section id="products-panel" class="staff-panel"><div class="staff-heading"><h2>Products</h2><button type="button" id="new-product" class="btn">Add Product</button></div>
+<div id="product-editor" hidden><h3 id="editor-title">New Product</h3><form id="product-form" class="staff-form">
+<label for="product-name">Name</label><input id="product-name" required maxlength="200">
+<label for="product-price">Price (USD)</label><input id="product-price" type="number" min="0" step="0.01" required>
+<label for="product-category">Category</label><select id="product-category" required></select>
+<label for="product-image">Image URL or existing path</label><input id="product-image" placeholder="images/clothing/scarf.jpeg" required maxlength="1000">
+<label for="product-description">Description</label><textarea id="product-description" rows="3" maxlength="3000"></textarea>
+<div class="staff-actions"><button type="submit" class="btn">Save Product</button><button type="button" class="btn btn-secondary" id="cancel-edit">Cancel</button></div>
+</form></div><div id="staff-products" class="staff-list"></div></section>
+<section id="orders-panel" class="staff-panel" hidden><h2>Customer Orders</h2><div id="staff-orders" class="staff-list"></div></section>
+<section id="feedback-panel" class="staff-panel" hidden><h2>Customer Feedback</h2><div id="staff-feedback" class="staff-list"></div></section>
+</div></main><footer><p>Safee Soof. All rights reserved.</p></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../js/main.js"></script><script src="../js/staff.js"></script></body></html>

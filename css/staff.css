@@ -1,0 +1,13 @@
+.staff-page{max-width:1100px;margin:24px auto;padding:0 16px 48px}
+.staff-page h1{margin-bottom:8px}.staff-page [hidden]{display:none!important}
+.staff-tabs,.staff-actions,.staff-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.staff-heading{justify-content:space-between}.staff-tabs{margin:22px 0}
+.staff-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:0 4px 15px rgba(0,0,0,.05)}
+.staff-panel h2{margin:0 0 12px}.staff-list{display:grid;gap:12px;margin-top:12px}
+.staff-row{padding:14px;border:1px solid var(--border);border-radius:12px;display:grid;gap:8px;overflow-wrap:anywhere}
+.staff-row h3{margin:0;font-size:1.05rem}.staff-row p{margin:0}
+.staff-product{grid-template-columns:80px minmax(0,1fr) auto;align-items:center}.staff-product img{width:80px;height:72px;object-fit:cover;border-radius:8px;background:#eee}
+.staff-form{display:grid;grid-template-columns:1fr;gap:9px;padding:16px;background:var(--bg);border-radius:12px;margin-bottom:16px}.staff-form label{font-weight:700}
+.staff-form input,.staff-form select,.staff-form textarea,.staff-row select{font:inherit;padding:10px;border:1px solid var(--border);border-radius:8px;min-width:0;background:white}
+.staff-row ul{margin:0;padding-left:20px}.staff-row .btn{width:fit-content}.staff-row select{max-width:200px}
+@media(max-width:550px){.staff-product{grid-template-columns:64px minmax(0,1fr)}.staff-product img{width:64px;height:64px}.staff-product button{grid-column:2}.staff-panel{padding:12px}}

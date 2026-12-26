@@ -1,151 +1,52 @@
-/* ===============================
-   E-Com Shop - cart.js (2026)
-   MIT Licensed. © Thomas Davis
-================================ */
-
-function getBase() {
-  const meta = document.querySelector('meta[name="asset-base"]');
-  return meta?.content?.trim() || (location.pathname.includes('/pages/') ? '..' : '.');
-}
-
-function money(n) {
-  const num = Number(n) || 0;
-  return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format(num);
-}
-
-function getCart() {
-  return JSON.parse(localStorage.getItem('cart_v2')) || []; // [{id, qty}]
-}
-
-function saveCart(cart) {
-  localStorage.setItem('cart_v2', JSON.stringify(cart));
-}
-
-function updateCartCount() {
-  const cart = getCart();
-  const count = cart.reduce((sum, x) => sum + (x.qty || 0), 0);
-  const el = $('#cart-count');
-  if (el) el.textContent = String(count);
-}
-
-
-
-function setQty(itemId, newQty) {
-  const cart = getCart();
-  const idx = cart.findIndex(x => x.id === itemId);
-
-  if (newQty <= 0) {
-    if (idx !== -1) cart.splice(idx, 1);
-  } else {
-    if (idx === -1) cart.push({ id: itemId, qty: newQty });
-    else cart[idx].qty = newQty;
-  }
-
-  saveCart(cart);
-  updateCartCount();
-}
-
-function clearCart() {
-  localStorage.removeItem('cart_v2');
-  updateCartCount();
-}
-
-async function loadCart() {
-  const cartContainer = $('#cart-items');
-  const totalContainer = $('#cart-total');
-  const checkoutButton = $('#checkout-button');
-
-  if (!cartContainer || !totalContainer || !checkoutButton) return;
-
-  const base = getBase();
-  const items = await fetchItems();
-  const cart = getCart();
-
-  cartContainer.innerHTML = '';
-
-  if (!cart.length) {
-    cartContainer.innerHTML = `<div class="empty-state">
-      <h3>Your cart is empty</h3>
-      <p class="muted">Find something you like and add it to your cart.</p>
-      <a class="btn" href="${base}/index.html">Shop Now</a>
-    </div>`;
-    totalContainer.textContent = `Total: ${money(0)}`;
-    checkoutButton.disabled = true;
-    return;
-  }
-
-  checkoutButton.disabled = false;
-
-  let total = 0;
-
-  cart.forEach(({ id, qty }) => {
-    const item = items.find(i => i.id === id);
-    if (!item) return;
-
-    const line = (Number(item.price) || 0) * (Number(qty) || 0);
-    total += line;
-
-    const row = document.createElement('div');
-    row.className = 'cart-row';
-    row.innerHTML = `
-      <div class="cart-thumb">
-        <img src="${base}/images/${item.image}" alt="${item.name}">
-      </div>
-      <div class="cart-meta">
-        <div class="cart-name">${item.name}</div>
-        <div class="cart-price muted">${money(item.price)}</div>
-        <div class="cart-qty">
-          <button class="qty-btn" data-dec="${id}" aria-label="Decrease quantity">−</button>
-          <span class="qty-num" aria-label="Quantity">${qty}</span>
-          <button class="qty-btn" data-inc="${id}" aria-label="Increase quantity">+</button>
-          <button class="link-danger" data-remove="${id}">Remove</button>
-        </div>
-      </div>
-      <div class="cart-line">${money(line)}</div>
-    `;
-    cartContainer.appendChild(row);
+(() => {
+  'use strict';
+  document.addEventListener('DOMContentLoaded', async () => {
+    const shop=window.Shop, list=document.getElementById('cart-items'), total=document.getElementById('cart-total'), checkout=document.getElementById('checkout-button');
+    if(!list||!total||!checkout) return;
+    checkout.disabled=true;
+    list.textContent='Checking login…';
+    if(!shop || !(await shop.requireLogin())) return;
+    const status=document.getElementById('checkout-status');
+    let products;
+    try {products=await shop.fetchItems();} catch(e){console.error(e);list.textContent='Unable to load your cart. Please refresh and try again.';return;}
+    const byId=new Map(products.map(p=>[String(p.id),p]));
+    function render() {
+      list.replaceChildren();let sum=0,unavailable=false;
+      const cart=shop.getCart();
+      for(const line of cart) {
+        const product=byId.get(String(line.id));
+        const row=document.createElement('div');row.className='cart-row';
+        row.innerHTML='<div class="cart-thumb"></div><div class="cart-meta"><div class="cart-name"></div><div class="muted unit-price"></div><div class="cart-qty"><button type="button" class="qty-btn" data-delta="-1" aria-label="Decrease quantity">−</button><span class="qty-num"></span><button type="button" class="qty-btn" data-delta="1" aria-label="Increase quantity">+</button><button type="button" class="link-danger" data-remove>Remove</button></div></div><div class="cart-line"></div>';
+        row.dataset.id=String(line.id);
+        const q=s=>row.querySelector(s);
+        q('.cart-name').textContent=product?.name||'Unavailable product';
+        q('.qty-num').textContent=line.qty;
+        if(product&&Number.isFinite(product.price)&&product.price>=0) {
+          const img=document.createElement('img');img.src=shop.imageUrl(product.image);img.alt=product.name;
+          img.addEventListener('error',()=>img.remove(),{once:true});
+          q('.cart-thumb').append(img);
+          q('.unit-price').textContent=shop.money(product.price)+' each';
+          q('.cart-line').textContent=shop.money(product.price*line.qty);
+          sum+=product.price*line.qty;
+        }else{unavailable=true;q('.unit-price').textContent='Please remove this item before checkout.';q('[data-delta="1"]').disabled=true;}
+        list.append(row);
+      }
+      if(!cart.length){const empty=document.createElement('p');empty.className='empty-state muted';empty.textContent='Your cart is empty. Continue shopping to add products.';list.append(empty);}
+      total.textContent='Total: '+shop.money(sum);
+      checkout.disabled=!cart.length||unavailable;
+    }
+    list.addEventListener('click',async e=>{
+      const button=e.target.closest('button'),row=button?.closest('[data-id]');if(!row)return;
+      if(!(await shop.requireLogin()))return;
+      if(button.hasAttribute('data-remove'))shop.saveCart(shop.getCart().filter(i=>String(i.id)!==row.dataset.id));
+      else shop.setCartQty(row.dataset.id,Number(button.dataset.delta));
+      if(status) status.textContent='';
+      render();
+    });
+    checkout.addEventListener('click',async()=>{
+      if(!(await shop.requireLogin()))return;
+      if(status)status.textContent='Checkout is a demo. No payment or order is submitted.';
+    });
+    render();
   });
-
-  totalContainer.textContent = `Total: ${money(total)}`;
-
-  cartContainer.addEventListener('click', (e) => {
-    const inc = e.target.closest('[data-inc]');
-    const dec = e.target.closest('[data-dec]');
-    const rem = e.target.closest('[data-remove]');
-
-    if (inc) {
-      const id = Number(inc.getAttribute('data-inc'));
-      const current = getCart().find(x => x.id === id)?.qty || 0;
-      setQty(id, current + 1);
-      loadCart();
-    }
-
-    if (dec) {
-      const id = Number(dec.getAttribute('data-dec'));
-      const current = getCart().find(x => x.id === id)?.qty || 0;
-      setQty(id, current - 1);
-      loadCart();
-    }
-
-    if (rem) {
-      const id = Number(rem.getAttribute('data-remove'));
-      setQty(id, 0);
-      loadCart();
-    }
-  }, { once: true });
-
-  checkoutButton.onclick = () => {
-    alert('✅ Checkout complete! (Demo mode)\n\nThank you for testing the template.');
-    clearCart();
-    loadCart();
-  };
-}
-
-document.addEventListener('DOMContentLoaded', async () => {
-  updateCartCount();
-  try {
-    await loadCart();
-  } catch (e) {
-    console.error(e);
-  }
-});
+})();

@@ -4,11 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dolls | Safee Soof</title>
-<link rel="stylesheet" href="../CSS/style.css">
+<link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
 <header>
-<h1>Safee Soof</h1>
+<div class="header-inner"><div class="logo"><a href="../index.html"><strong>Safee Soof</strong></a></div>
+<button id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="site-nav">☰ Menu</button>
 <nav id="site-nav">
 <a href="../index.html">Home</a>
 <a href="clothing.html">Clothing</a>
@@ -17,13 +18,17 @@
 <a href="carpets.html">Carpets</a>
 <a href="about.html">About</a>
 <a href="contact.html">Contact</a>
-<a href="cart.html">Cart</a>
-</nav>
+<a href="feedback.html">Feedback</a>
+<a href="login.html">Login</a>
+<a href="signup.html">Sign Up</a>
+<a href="cart.html">🛍️ Cart (<span id="cart-count">0</span>)</a>
+</nav></div>
 </header>
 <main data-category="dolls">
 <h2>Wool Dolls</h2>
-<div id="product-list"></div>
+<div id="product-list" class="products"></div>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../js/main.js"></script>
 </body>
 </html>

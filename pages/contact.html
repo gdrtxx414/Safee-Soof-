@@ -27,6 +27,9 @@
 <a href="carpets.html">Carpets</a>
 <a href="about.html">About</a>
 <a href="contact.html">Contact</a>
+<a href="feedback.html">Feedback</a>
+<a href="login.html">Login</a>
+<a href="signup.html">Sign Up</a>
 <a href="cart.html">🛍️ Cart (<span id="cart-count">0</span>)</a>
 </nav>
 </div>
@@ -76,16 +79,19 @@
 <footer>
 <p>© 2026 Safee Soof. All rights reserved.</p>
 </footer>
-<script src="../js/animations.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../js/main.js"></script>
 <script>
        document.getElementById('contact-form')?.addEventListener('submit', (e) => {
            e.preventDefault();
            const status = document.getElementById('contact-status');
            if (status) {
-               status.textContent = 'Thank you! Your message has been received (demo).';
+               const data = new FormData(e.target);
+               const body = 'Name: ' + data.get('name') + '\nEmail: ' + data.get('email') + '\n\n' + data.get('message');
+               location.href = 'mailto:graveyard509@gmail.com?subject=' + encodeURIComponent('Safee Soof inquiry') + '&body=' + encodeURIComponent(body);
+               status.textContent = 'Your email app will open. Send the message there.';
            }
-           e.target.reset();
+
        });
 </script>
 </body>

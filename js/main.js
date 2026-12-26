@@ -1,337 +1,179 @@
-const SUPABASE_URL = 'https://ncoqlyyrlcracitbnbay.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_iuyR1MsRfTK5sjrn4IUSag_Pl9Srpzy';
-const db = window.supabase.createClient(
- SUPABASE_URL,
- SUPABASE_KEY
-);
-window.db = db;
-console.log('Supabase loaded:', !!window.supabase); 
-console.log('API key starts correctly:', SUPABASE_KEY.startsWith('sb_publishable_'));
-const $ = (sel, root = document) => root.querySelector(sel);
-
-function getBase() {
-  // Add <meta name="asset-base" content="."> on index
-  // Add <meta name="asset-base" content=".."> on /pages/*
-  const meta = document.querySelector('meta[name="asset-base"]');
-  return meta?.content?.trim() || (location.pathname.includes('/pages/') ? '..' : '.');
-}
-
-function money(n) {
-  const num = Number(n) || 0;
-  return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format(num);
-}
-
-/* ===============================
-   CART (quantity-based)
-================================ */
-function getCart() {
-  return JSON.parse(localStorage.getItem('cart_v2')) || []; // [{id, qty}]
-}
-
-function saveCart(cart) {
-  localStorage.setItem('cart_v2', JSON.stringify(cart));
-}
-
-function setCartQty(itemId, delta) {
-  const cart = getCart();
-  const idx = cart.findIndex(x => x.id === itemId);
-
-  if (idx === -1 && delta > 0) {
-    cart.push({ id: itemId, qty: delta });
-  } else if (idx !== -1) {
-    cart[idx].qty += delta;
-    if (cart[idx].qty <= 0) cart.splice(idx, 1);
+(() => {
+  'use strict';
+  const SUPABASE_URL = 'https://ncoqlyyrlcracitbnbay.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_iuyR1MsRfTK5sjrn4IUSag_Pl9Srpzy';
+  const db = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY);
+  window.db = db;
+  const $ = (s, root = document) => root.querySelector(s);
+  const base = $('meta[name="asset-base"]')?.content || (/\/pages\//i.test(location.pathname) ? '..' : '.');
+  const url = path => new URL(base + '/' + path, location.href).href;
+  const money = n => new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'}).format(Number(n) || 0);
+  let user = null;
+  const sessionReady = (async () => {
+    if (!db) return null;
+    const {data,error} = await db.auth.getSession();
+    if (error) throw error;
+    user = data.session?.user || null;
+    return user;
+  })();
+  sessionReady.catch(console.error);
+  const redirectLogin = (returnTo = location.href) => {
+    const target = new URL(url('pages/login.html'));
+    target.searchParams.set('redirect', returnTo);
+    location.href = target.href;
+  };
+  async function requireLogin(returnTo) {
+    try {
+      await sessionReady;
+      if (!db) throw new Error('Supabase is unavailable. Check your internet connection.');
+      const {data,error} = await db.auth.getSession();
+      if (error) throw error;
+      user = data.session?.user || null;
+      if (user) return true;
+      redirectLogin(returnTo);
+      return false;
+    } catch (e) { console.error(e); alert('Unable to check your login. Please try again.'); return false; }
   }
-
-  saveCart(cart);
-  updateCartCount();
-}
-
-function updateCartCount() {
-  const cart = getCart();
-  const count = cart.reduce((sum, x) => sum + (x.qty || 0), 0);
-  const el = $('#cart-count');
-  if (el) el.textContent = String(count);
-}
-
-/* ===============================
-   Toast
-================================ */
-function ensureToastWrap() {
-  let wrap = document.querySelector('.toast-wrap');
-  if (wrap) return wrap;
-
-  wrap = document.createElement('div');
-  wrap.className = 'toast-wrap';
-  wrap.setAttribute('aria-live', 'polite');
-  wrap.setAttribute('aria-atomic', 'true');
-  document.body.appendChild(wrap);
-  return wrap;
-}
-
-function showToast({ title = 'Added to cart', sub = '', actionText = 'View Cart', actionHref = '' } = {}) {
-  const wrap = ensureToastWrap();
-
-  const toast = document.createElement('div');
-  toast.className = 'toast';
-
-  const hasAction = Boolean(actionHref);
-
-  toast.innerHTML = `
-    <div class="toast-icon">✅</div>
-    <div class="toast-text">
-      <div>${title}</div>
-      ${sub ? `<div class="toast-sub">${sub}</div>` : ``}
-    </div>
-    ${hasAction ? `
-      <div class="toast-actions">
-        <button class="toast-link" type="button" data-toast-action>${actionText}</button>
-      </div>
-    ` : ``}
-  `;
-
-  wrap.appendChild(toast);
-
-  // Action click (go to cart)
-  if (hasAction) {
-    toast.querySelector('[data-toast-action]')?.addEventListener('click', () => {
-      window.location.href = actionHref;
-    });
+  const cartKey = () => user ? 'cart_v2:' + user.id : null;
+  function getCart() {
+    if (!cartKey()) return [];
+    try {
+      // Preserve quantities from the previous version for the first signed-in account on this browser.
+      if (localStorage.getItem(cartKey()) === null && localStorage.getItem('cart_v2') !== null) {
+        localStorage.setItem(cartKey(), localStorage.getItem('cart_v2'));
+        localStorage.removeItem('cart_v2');
+      }
+      const items = JSON.parse(localStorage.getItem(cartKey()) || '[]');
+      return Array.isArray(items) ? items.filter(i => i && i.id != null && Number.isInteger(i.qty) && i.qty > 0) : [];
+    } catch { return []; }
   }
-
-  // Auto-dismiss
-  const ttl = 2200;
-  const timer = setTimeout(() => dismissToast(toast), ttl);
-
-  // If user clicks the toast itself, dismiss it
-  toast.addEventListener('click', () => {
-    clearTimeout(timer);
-    dismissToast(toast);
-  });
-}
-
-function dismissToast(toast) {
-  if (!toast || toast.classList.contains('out')) return;
-  toast.classList.add('out');
-  toast.addEventListener('animationend', () => toast.remove(), { once: true });
-}
-
-/* ===============================
-   DATA + RENDERING
-================================ */
-async function fetchItems() {
- const [
-   { data: categories, error: categoryError },
-   { data: products, error: productError }
- ] = await Promise.all([
-   db.from('Categories').select('id, name'),
-   db.from('Products').select('id, name, description, Price, category_id, image_url')
- ]);
- if (categoryError) throw categoryError;
- if (productError) throw productError;
- const categoryMap = Object.fromEntries(
-   categories.map(c => [c.id, c.name.toLowerCase()])
- );
- return products.map(p => ({
-   id: p.id,
-   name: p.name,
-   price: Number(p.Price),
-   category: categoryMap[p.category_id] || '',
-   image: (p.image_url || '').replace(/^images\//, '')
- }));
-}
-window.fetchItems = fetchItems; 
-function productCard(item, base) {
-  const div = document.createElement('div');
-  div.className = 'product card reveal';
-  div.innerHTML = `
-    <div class="product-media">
-      <img loading="lazy" src="${base}/images/${item.image}" alt="${item.name}">
-    </div>
-    <div class="product-body">
-      <h3 class="product-title">${item.name}</h3>
-      <p class="product-price">${money(item.price)}</p>
-      <button class="btn" type="button" data-add="${item.id}">Add to Cart</button>
-    </div>
-  `;
-  return div;
-}
-
-function miniCard(item, base) {
-  const div = document.createElement('div');
-  div.className = 'mini-card';
-  div.innerHTML = `
-    <img loading="lazy" src="${base}/images/${item.image}" alt="${item.name}">
-    <div class="mini-body">
-      <p class="mini-name">${item.name}</p>
-      <p class="mini-price">${money(item.Price)}</p>
-      <div class="mini-actions">
-        <button class="btn" type="button" data-add="${item.id}">Add</button>
-      </div>
-    </div>
-  `;
-  return div;
-}
-
-async function renderProducts() {
-  const productList = $('#product-list');
-  if (!productList) return;
-
-  const base = getBase();
-  const items = await fetchItems();
-
-  // Category page support:
-  // <main data-category="men"> or "women" or "electronics"
-  const category = $('main')?.dataset?.category || '';
-
-  const filtered = category ? items.filter(i => i.category === category) : items;
-
-  productList.innerHTML = '';
-  filtered.forEach(item => productList.appendChild(productCard(item, base)));
-
-  // Click handler (no inline onclick)
-  productList.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-add]');
-    if (!btn) return;
-    const id = Number(btn.getAttribute('data-add'));
-    setCartQty(id, 1);
-    pulseCart();
-
-    const cartHref = getBase() === '.' ? 'pages/cart.html' : 'cart.html';
-    showToast({
-      title: 'Added to cart',
-      sub: 'Tap to view your cart',
-      actionText: 'View Cart',
-      actionHref: cartHref
-    });
-  });
-
-  // Optional anime.js (only if present)
-  if (window.anime) {
-    window.anime({
-      targets: '.product.reveal',
-      translateY: [14, 0],
-      opacity: [0, 1],
-      delay: window.anime.stagger(70),
-      easing: 'easeOutQuad'
-    });
+  function saveCart(cart) {
+    if (!cartKey()) return;
+    localStorage.setItem(cartKey(),JSON.stringify(cart));
+    updateCartCount();
   }
-}
-
-async function renderMiniCarousel() {
-  const wrap = document.getElementById('mini-carousel');
-  if (!wrap) return;
-
-  const base = getBase();
-  const items = await fetchItems();
-
-  // Pick a handful (first 10). You can customize this logic.
-  const featured = items.filter(i => i.featured).slice(0, 12);
-
-  wrap.innerHTML = '';
-  featured.forEach(item => wrap.appendChild(miniCard(item, base)));
-
-  // Add-to-cart click (reuse existing cart logic)
-  wrap.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-add]');
-    if (!btn) return;
-
-    const id = Number(btn.getAttribute('data-add'));
-    setCartQty(id, 1);
-    pulseCart();
-
-    // if you added the toast earlier, this will work too:
-    if (typeof showToast === 'function') {
-      const cartHref = getBase() === '.' ? 'pages/cart.html' : 'cart.html';
-      showToast({
-        title: 'Added to cart',
-        sub: 'Tap to view your cart',
-        actionText: 'View Cart',
-        actionHref: cartHref
-      });
+  function setCartQty(id,delta) {
+    const cart = getCart();
+    const index = cart.findIndex(i => String(i.id) === String(id));
+    if (index < 0 && delta > 0) cart.push({id,qty:delta});
+    else if (index >= 0) {
+      cart[index].qty += delta;
+      if (cart[index].qty <= 0) cart.splice(index,1);
     }
-  });
-
-  // Buttons
-  const prev = document.getElementById('mini-prev');
-  const next = document.getElementById('mini-next');
-
-const step = 250 + 14;          // card width + gap
-const page = step * 4;          // 4 cards per click
-
-prev?.addEventListener('click', () => wrap.scrollBy({ left: -page, behavior: 'smooth' }));
-next?.addEventListener('click', () => wrap.scrollBy({ left: page, behavior: 'smooth' }));
-}
-
-
-/* ===============================
-   UX polish
-================================ */
-function pulseCart() {
-  const el = $('#cart-count');
-  if (!el) return;
-  el.classList.remove('pulse');
-  // force reflow
-  void el.offsetWidth;
-  el.classList.add('pulse');
-}
-
-function initHeroCarouselButtons() {
-  // index.html hero buttons (optional)
-  const slides = document.querySelectorAll('.carousel-slide .btn');
-  slides.forEach((btn) => {
-    const text = btn.textContent.toLowerCase();
-    btn.addEventListener('click', () => {
-      if (text.includes('men')) location.href = 'pages/men.html';
-      else if (text.includes('women')) location.href = 'pages/women.html';
-      else location.href = 'pages/electronic.html';
-    });
-  });
-}
-
-function initMobileNav() {
-  const toggle = $('#nav-toggle');
-  const nav = $('nav');
-  if (!toggle || !nav) return;
-
-  toggle.addEventListener('click', () => {
-    const open = nav.classList.toggle('open');
-    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-  });
-
-  // Close after clicking a link on mobile
-  nav.addEventListener('click', (e) => {
-    if (e.target.closest('a') && nav.classList.contains('open')) {
-      nav.classList.remove('open');
-      toggle.setAttribute('aria-expanded', 'false');
-    }
-  });
-}
-
-/* ===============================
-   INIT
-================================ */
-document.addEventListener('DOMContentLoaded', async () => {
-  updateCartCount();
-  initMobileNav();
-  initHeroCarouselButtons();
-
-  try {
-    await renderMiniCarousel();
-    await renderProducts();
-  } catch (err) {
-    console.error(err);
-    const productList = $('#product-list');
-    if (productList) productList.innerHTML = `<p class="muted">Unable to load products right now.</p>`;
+    saveCart(cart);
   }
-});
-
-// HERO CAROUSEL AUTO-ROTATION (kept)
-let carouselIndex = 0;
-setInterval(() => {
-  const slides = document.querySelectorAll('.carousel-slide');
-  if (!slides.length) return;
-  slides.forEach(s => s.classList.remove('active'));
-  carouselIndex = (carouselIndex + 1) % slides.length;
-  slides[carouselIndex].classList.add('active');
-}, 5000);
+  function updateCartCount() {
+    const el = $('#cart-count');
+    if (el) el.textContent = String(getCart().reduce((s,i)=>s+i.qty,0));
+  }
+  function pulseCart() {
+    const el=$('#cart-count'); if (!el) return;
+    el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse');
+  }
+  function showToast(title='Added to cart',sub='Tap to view your cart') {
+    let wrap=$('.toast-wrap');
+    if (!wrap) {wrap=document.createElement('div');wrap.className='toast-wrap';wrap.setAttribute('aria-live','polite');document.body.append(wrap);}
+    const toast=document.createElement('div');toast.className='toast';
+    toast.innerHTML='<div class="toast-icon">✅</div><div class="toast-text"><div></div><div class="toast-sub"></div></div><div class="toast-actions"><a class="toast-link">View Cart</a></div>';
+    $('.toast-text > div',toast).textContent=title;
+    $('.toast-sub',toast).textContent=sub;
+    $('.toast-link',toast).href=url('pages/cart.html');
+    wrap.append(toast);setTimeout(()=>toast.remove(),3200);
+  }
+  let itemsPromise;
+  function fetchItems() {
+    if (!db) return Promise.reject(new Error('Supabase library could not load.'));
+    if (!itemsPromise) itemsPromise=(async()=>{
+      const [categories,products]=await Promise.all([
+        db.from('Categories').select('id, name'),
+        db.from('Products').select('id, name, description, Price, category_id, image_url')
+      ]);
+      if (categories.error) throw categories.error;
+      if (products.error) throw products.error;
+      const map=new Map((categories.data||[]).map(c=>[String(c.id),String(c.name).trim().toLowerCase()]));
+      return (products.data||[]).map(p=>({id:p.id,name:String(p.name||'Product'),price:Number(p.Price),category:map.get(String(p.category_id))||'',image:String(p.image_url||'')}));
+    })().catch(e=>{itemsPromise=null;throw e;});
+    return itemsPromise;
+  }
+  function imageUrl(image) {
+    if (/^https?:\/\//i.test(image)) return image;
+    const path=String(image||'').replace(/^\.?\/?images\//i,'').replace(/^\/+/, '').replace(/^blankets\/star\.jpeg$/i,'blankets/star.jpeg');
+    return url('images/'+(path||'clothing/scarf.jpeg'));
+  }
+  function card(item,mini=false) {
+    const div=document.createElement('article');
+    div.className=mini?'mini-card':'product card';
+    div.dataset.product=String(item.id);
+    div.innerHTML=mini?'<img loading="lazy"><div class="mini-body"><p class="mini-name"></p><p class="mini-price"></p><div class="mini-actions"><button type="button" class="btn" data-add>Add</button></div></div>':'<div class="product-media"><img loading="lazy"></div><div class="product-body"><h3 class="product-title"></h3><p class="product-price"></p><button class="btn" type="button" data-add>Add to Cart</button></div>';
+    const img=$('img',div);img.src=imageUrl(item.image);img.alt=item.name;
+    img.addEventListener('error',()=>{img.removeAttribute('src');img.alt='Image unavailable: '+item.name;},{once:true});
+    $(mini?'.mini-name':'.product-title',div).textContent=item.name;
+    $(mini?'.mini-price':'.product-price',div).textContent=money(item.price);
+    $('button',div).setAttribute('aria-label','Add '+item.name+' to cart');
+    return div;
+  }
+  let adding=false;
+  async function handleAdd(e) {
+    const product=e.target.closest('[data-product]');
+    if (!product || adding) return;
+    adding=true;
+    try {
+      const id=product.dataset.product;
+      const returnTo=new URL(location.href);returnTo.searchParams.set('add',id);
+      if (!(await requireLogin(returnTo.href))) return;
+      setCartQty(id,1);pulseCart();showToast();
+    } finally { adding=false; }
+  }
+  async function resumePendingAdd() {
+    const current=new URL(location.href),id=current.searchParams.get('add');
+    if (!id || !user) return;
+    const items=await fetchItems();
+    if (!items.some(i=>String(i.id)===id)) return;
+    current.searchParams.delete('add');
+    history.replaceState({},'',current.href);
+    setCartQty(id,1);pulseCart();showToast('Added to cart','Your product was added after login');
+  }
+  function setupNav() {
+    const toggle=$('#nav-toggle'),nav=$('#site-nav');if (!nav) return;
+    toggle?.addEventListener('click',()=>toggle.setAttribute('aria-expanded',String(nav.classList.toggle('open'))));
+    nav.addEventListener('click',e=>{if(e.target.closest('a')){nav.classList.remove('open');toggle?.setAttribute('aria-expanded','false');}});
+    for (const a of nav.querySelectorAll('a')) {
+      if (/\/(login|signup)\.html$/.test(new URL(a.href).pathname)) a.hidden=!!user;
+    }
+    if (user) {
+      const logout=document.createElement('button');logout.type='button';logout.className='nav-logout';logout.textContent='Log out';
+      logout.addEventListener('click',async()=>{logout.disabled=true;const {error}=await db.auth.signOut();if(error){alert(error.message);logout.disabled=false;}else location.href=url('index.html');});
+      nav.append(logout);
+    }
+  }
+  window.Shop={db,base,url,money,sessionReady,requireLogin,getCart,saveCart,setCartQty,updateCartCount,fetchItems,imageUrl};
+  window.requireLogin=requireLogin;
+  window.fetchItems=fetchItems;
+  document.addEventListener('DOMContentLoaded',async()=>{
+    try {await sessionReady;} catch(e){console.error(e);}
+    updateCartCount();setupNav();
+    const list=$('#product-list'),mini=$('#mini-carousel');
+    if (list || mini) {
+      try {
+        const items=await fetchItems();
+        const category=$('main')?.dataset.category;
+        if (list) {
+          const selected=category?items.filter(i=>i.category===category):items;
+          list.replaceChildren(...selected.map(i=>card(i)));
+          if(!selected.length) list.textContent='No products in this category yet.';
+          list.addEventListener('click',handleAdd);
+        }
+        if (mini) {
+          mini.replaceChildren(...items.slice(0,12).map(i=>card(i,true)));
+          if(!items.length) mini.textContent='No products available yet.';
+          mini.addEventListener('click',handleAdd);
+          $('#mini-prev')?.addEventListener('click',()=>mini.scrollBy({left:-mini.clientWidth,behavior:'smooth'}));
+          $('#mini-next')?.addEventListener('click',()=>mini.scrollBy({left:mini.clientWidth,behavior:'smooth'}));
+        }
+      } catch(e){console.error(e);for(const element of [list,mini]) if(element) element.textContent='Unable to load products. Please check your connection and Supabase permissions.';}
+    }
+    try {await resumePendingAdd();} catch(e){console.error(e);}
+    const slides=[...document.querySelectorAll('.carousel-slide')];let index=0;
+    if(slides.length>1)setInterval(()=>{slides[index].classList.remove('active');index=(index+1)%slides.length;slides[index].classList.add('active');},5000);
+  });
+})();

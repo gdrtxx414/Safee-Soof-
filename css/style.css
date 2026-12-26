@@ -549,3 +549,16 @@ footer{
 body {
    background-color: #FAF7F0;
 }
+/* Account and feedback forms */
+.auth-container{max-width:470px;margin:48px auto;padding:28px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);width:calc(100% - 32px)}
+.auth-container h1{font-size:1.4rem;color:#b75b00;margin-top:0}
+.auth-container h2{margin:12px 0}
+.auth-container form{display:grid;gap:10px}
+.auth-container input,.auth-container select,.auth-container textarea{width:100%;font:inherit;padding:12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:#fff;color:var(--text)}
+.auth-container label{font-weight:700}
+.auth-container a{text-decoration:underline;color:#945000}
+.auth-container #message{min-height:1.4em;overflow-wrap:anywhere}
+.nav-logout{font:inherit;font-weight:700;border:1px solid var(--border);background:white;border-radius:10px;padding:9px;cursor:pointer}
+nav [hidden]{display:none!important}
+.product[data-product],.mini-card[data-product]{cursor:pointer}
+@media(max-width:1150px){.nav-toggle{display:inline-flex}#site-nav{position:fixed;inset:64px 12px auto 12px;display:none;flex-direction:column;align-items:stretch;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:10px;box-shadow:var(--shadow);max-height:80vh;overflow:auto}#site-nav.open{display:flex}}

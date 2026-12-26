@@ -562,3 +562,10 @@ body {
 nav [hidden]{display:none!important}
 .product[data-product],.mini-card[data-product]{cursor:pointer}
 @media(max-width:1150px){.nav-toggle{display:inline-flex}#site-nav{position:fixed;inset:64px 12px auto 12px;display:none;flex-direction:column;align-items:stretch;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:10px;box-shadow:var(--shadow);max-height:80vh;overflow:auto}#site-nav.open{display:flex}}
+
+/* Separate staff sign-in */
+.staff-login{border-top:4px solid var(--brand)}
+@media(min-width:1151px){
+  #site-nav{flex-wrap:wrap;justify-content:flex-end;gap:3px}
+  #site-nav a{padding:7px 6px;white-space:nowrap}
+}

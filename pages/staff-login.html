@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="asset-base" content="..">
+<title>Staff Login - Safee Soof</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<main class="auth-container staff-login">
+<h1>Safee Soof</h1>
+<h2>Staff Login</h2>
+<p class="muted">For authorized employees only.</p>
+<form id="staff-login-form">
+<label for="email">Staff Email</label>
+<input type="email" id="email" autocomplete="username" required>
+<label for="password">Password</label>
+<input type="password" id="password" autocomplete="current-password" required>
+<button class="btn" type="submit">Login as Staff</button>
+<p id="message" role="status"></p>
+</form>
+<p><a href="forgot-password.html">Forgot Password?</a></p>
+<p>Shopping with us? <a href="login.html">Customer Login</a></p>
+<p><a href="../index.html">Back to Home</a></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/main.js"></script>
+<script src="../js/staff-login.js"></script>
+</body>
+</html>

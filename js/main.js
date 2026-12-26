@@ -140,7 +140,18 @@
     for (const a of nav.querySelectorAll('a')) {
       if (/\/(login|signup)\.html$/.test(new URL(a.href).pathname)) a.hidden=!!user;
     }
+    if (!user) {
+      const login=[...nav.querySelectorAll('a')].find(a=>/\/login\.html$/.test(new URL(a.href).pathname));
+      if(login){
+        login.textContent='Customer Login';
+        const staffLogin=document.createElement('a');staffLogin.href=url('pages/staff-login.html');staffLogin.textContent='Staff Login';login.after(staffLogin);
+      }
+    }
     if (user) {
+      const orders=document.createElement('a');orders.href=url('pages/orders.html');orders.textContent='My Orders';nav.append(orders);
+      db.rpc('is_shop_staff').then(({data,error})=>{
+        if(!error && data===true){const staff=document.createElement('a');staff.href=url('pages/staff.html');staff.textContent='Staff Dashboard';nav.append(staff);}
+      }).catch(console.error);
       const logout=document.createElement('button');logout.type='button';logout.className='nav-logout';logout.textContent='Log out';
       logout.addEventListener('click',async()=>{logout.disabled=true;const {error}=await db.auth.signOut();if(error){alert(error.message);logout.disabled=false;}else location.href=url('index.html');});
       nav.append(logout);

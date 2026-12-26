@@ -34,6 +34,12 @@
     message.textContent='Logging in…';
     const {error}=await db.auth.signInWithPassword({email:q('email').value.trim(),password:q('password').value});
     if(error)throw error;
+    const role=await db.rpc('is_shop_staff');
+    if(role.error||role.data===true){
+      await db.auth.signOut({scope:'local'});
+      if(role.error)throw new Error('Could not verify account type. Please try again.');
+      throw new Error('This is a staff account. Please use the Staff Login page.');
+    }
     location.href=destination();
   });
   bind('forgotForm',async()=>{
